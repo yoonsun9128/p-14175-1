@@ -28,7 +28,8 @@ export default function RootLayout({
       lang="ko"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+       <body className="flex flex-col min-h-screen border-2 border-blue-500">
+        {/* <header className="border-6 border-yellow-500"> */}
         <header>
             <nav className="flex">
               {/* <a href="/" className="p-2 rounded hover:bg-gray-100">
@@ -43,8 +44,9 @@ export default function RootLayout({
               <Link href="/posts" className="p-2 rounded hover:bg-gray-100">글 목록</Link>
             </nav>
         </header>
-        {children}
-        <footer>푸터</footer>
+        {/* <main className="flex-grow border-6 border-green-500 ">{children}</main> */}
+        <main className="flex-grow">{children}</main>
+        <footer className="border-6 border-red-500">푸터</footer>
       </body>
     </html>
   );

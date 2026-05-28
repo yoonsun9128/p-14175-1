@@ -1,13 +1,27 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 export default function Page() {
-    return (
-        <>
-            <h1>글 목록</h1>
-            <ul>
-                <li>명언 1</li>
-                <li>명언 2</li>
-            </ul>
-        </>
-    )
+  const [posts, setPosts] = useState<{ id: number; title: string }[]>([]);
+  //조금 더 너 그럽게 사용한거지만 데이터 형식이 만일 잘못되면 알려주지는 않는다(비선호)
+  // const [posts, setPosts] = useState<{ [key: string]: any }[]>([]);
+
+  useEffect(() => {
+    fetch("http://localhost:8080/api/v1/posts")
+    .then((res) => res.json())
+    .then(setPosts);
+  }, []);
+
+  return (
+    <>
+        <h1>글 목록</h1>
+        {posts.length == 0 && <div>로딩중...</div>}
+        <ul>
+            {posts.map((post) => (
+                <li key={post.id}>{post.title}</li>
+            ))}
+        </ul>
+    </>
+  )
 }
