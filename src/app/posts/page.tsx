@@ -1,10 +1,9 @@
 "use client";
 
+import { apiFetch } from "@/lib/backend/client";
 import { PostDto } from "@/type/post";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-
-const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 export default function Page() {
   const [posts, setPosts] = useState<PostDto []>([]);
@@ -12,8 +11,7 @@ export default function Page() {
   // const [posts, setPosts] = useState<{ [key: string]: any }[]>([]);
 
   useEffect(() => {
-    fetch(`${NEXT_PUBLIC_API_BASE_URL}/api/v1/posts`)
-    .then((res) => res.json())
+    apiFetch(`/api/v1/posts`)
     .then(setPosts);
   }, []);
 
