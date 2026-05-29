@@ -1,10 +1,11 @@
 "use client";
 
+import { PostDto } from "@/type/post";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-export default function Pages() {
-  const [posts, setPosts] = useState<{ id: number; title: string }[]>([]);
+export default function Page() {
+  const [posts, setPosts] = useState<PostDto []>([]);
   //조금 더 너 그럽게 사용한거지만 데이터 형식이 만일 잘못되면 알려주지는 않는다(비선호)
   // const [posts, setPosts] = useState<{ [key: string]: any }[]>([]);
 
