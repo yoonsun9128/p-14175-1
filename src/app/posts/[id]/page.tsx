@@ -8,7 +8,6 @@ export default function Page() {
     const [post, setPost] = useState<{ id: number;
                                         title: string;
                                         content: string; } | null >(null);
-    console.log(post);
 
     useEffect(() => {
         fetch(`http://localhost:8080/api/v1/posts/${id}`)
