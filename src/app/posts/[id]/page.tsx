@@ -56,6 +56,12 @@ export default function Page() {
       return;
     }
 
+    if (contentTextarea.value.length < 2) {
+      alert("댓글 내용을 2자 이상 입력해주세요.");
+      contentTextarea.focus();
+      return;
+    }
+
     apiFetch(`/api/v1/posts/${id}/comments?actorId=3`, {
       method: "POST",
       body: JSON.stringify({
