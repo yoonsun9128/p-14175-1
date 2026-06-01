@@ -1,63 +1,68 @@
 "use client";
 
 import { apiFetch } from "@/lib/backend/client";
+import { useRouter } from "next/navigation";
 
-export default function Page () {
-    const handleSubmit = ( e: React.SyntheticEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        const form = e.currentTarget;
+export default function Page() {
+  const router = useRouter();
 
-        const titleInput = form.elements.namedItem("title") as HTMLInputElement;
-        const contentTextarea = form.elements.namedItem("content") as HTMLTextAreaElement;
+  const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
 
-        titleInput.value = titleInput.value.trim();
+    const titleInput = form.elements.namedItem("title") as HTMLInputElement;
+    const contentTextarea = form.elements.namedItem(
+      "content"
+    ) as HTMLTextAreaElement;
 
-        if (titleInput.value.length === 0) {
-            alert("제목을 입력해주세요.!");
-            titleInput.focus();
-            return;
-        }
+    titleInput.value = titleInput.value.trim();
 
-        contentTextarea.value = contentTextarea.value.trim();
+    if (titleInput.value.length === 0) {
+      alert("제목을 입력해주세요.!");
+      titleInput.focus();
+      return;
+    }
 
-        if (contentTextarea.value.length === 0) {
-            alert("내용을 입력해주세요.");
-            contentTextarea.focus();
-            return;
-        }
+    contentTextarea.value = contentTextarea.value.trim();
 
-        apiFetch(`/api/v1/posts?actorId=3`, {
-            method: "POST",
-            body:JSON.stringify({
-                title: titleInput.value,
-                content: contentTextarea.value,
-            }),
-        })
-        .then((data) => {
-            alert(data.msg);
-        });
-    };
+    if (contentTextarea.value.length === 0) {
+      alert("내용을 입력해주세요.");
+      contentTextarea.focus();
+      return;
+    }
 
-    return (
-        <>
-          <h1>글쓰기</h1>
+    apiFetch(`/api/v1/posts?actorId=3`, {
+      method: "POST",
+      body: JSON.stringify({
+        title: titleInput.value,
+        content: contentTextarea.value,
+      }),
+    }).then((data) => {
+      alert(data.msg);
+      router.push(`/posts/${data.data.id}`);
+    });
+  };
 
-          <form className="flex flex-col gap-2 p-2" onSubmit={handleSubmit}>
-            <input
-              className="border p-2 rounded"
-              type="text"
-              name="title"
-              placeholder="제목"
-            />
-            <textarea
-              className="border p-2 rounded"
-              name="content"
-              placeholder="내용"
-            />
-            <button className="border p-2 rounded" type="submit">
-              저장
-            </button>
-          </form>
-        </>
-      );
+  return (
+    <>
+      <h1>글쓰기</h1>
+
+      <form className="flex flex-col gap-2 p-2" onSubmit={handleSubmit}>
+        <input
+          className="border p-2 rounded"
+          type="text"
+          name="title"
+          placeholder="제목"
+        />
+        <textarea
+          className="border p-2 rounded"
+          name="content"
+          placeholder="내용"
+        />
+        <button className="border p-2 rounded" type="submit">
+          저장
+        </button>
+      </form>
+    </>
+  );
 }
