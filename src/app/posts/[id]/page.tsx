@@ -9,7 +9,8 @@ import { useEffect, useState } from "react";
 export default function Page() {
   const router = useRouter();
 
-  const { id } = useParams<{ id: string }>();
+  const { id: idStr } = useParams<{ id: string }>();
+  const id = Number(idStr);
   const [post, setPost] = useState<PostWithContentDto | null>(null);
   const [postComments, setPostComments] = useState<PostCommentDto[] | null>(
     null
@@ -24,6 +25,15 @@ export default function Page() {
       router.replace("/posts");
     });
   };
+
+  const deleteComment = (id:number, commentId:number) => {
+    apiFetch(`/api/v1/posts/${id}/comments/${commentId}?actorId=3`, {
+      method: "DELETE",
+    }).then((data) => {
+      alert(data.msg);
+    });
+  };
+
   useEffect(() => {
     apiFetch(`/api/v1/posts/${id}`).then(setPost);
     apiFetch(`/api/v1/posts/${id}/comments`).then(setPostComments);
@@ -71,7 +81,18 @@ export default function Page() {
           {postComments != null && postComments.length > 0 && (
             <ul>
               {postComments.map((comment) => (
-                <li key={comment.id}>{comment.content}</li>
+                <li key={comment.id} className="py-2">
+                {comment.content}
+                <button
+                  className="ml-2 p-2 rounded border"
+                  onClick={() =>
+                    confirm(`${comment.id}번 댓글을 정말로 삭제하시겠습니까?`) &&
+                    deleteComment(id, comment.id)
+                  }
+                >
+                  삭제
+                </button>
+              </li>
               ))}
             </ul>
           )}
