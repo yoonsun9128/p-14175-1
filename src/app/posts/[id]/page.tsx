@@ -62,7 +62,7 @@ export default function Page() {
       return;
     }
 
-    apiFetch(`/api/v1/posts/${id}/comments?actorId=3`, {
+    apiFetch(`/api/v1/posts/${id}/comments?actorId=10`, {
       method: "POST",
       body: JSON.stringify({
         content: contentTextarea.value,
@@ -74,12 +74,24 @@ export default function Page() {
       if (postComments == null) return;
 
       setPostComments([...postComments, data.data]);
+    })
+    .catch((error) => {
+      alert(`${error.resultCode} : ${error.msg}`);
     });
   };
 
   useEffect(() => {
-    apiFetch(`/api/v1/posts/${id}`).then(setPost);
-    apiFetch(`/api/v1/posts/${id}/comments`).then(setPostComments);
+    apiFetch(`/api/v1/posts/${id}`)
+      .then(setPost)
+      .catch((error) => {
+        alert(`${error.resultCode} : ${error.msg}`);
+      });
+
+    apiFetch(`/api/v1/posts/${id}/comments`)
+      .then(setPostComments)
+      .catch((error) => {
+        alert(`${error.resultCode} : ${error.msg}`);
+      });
   }, []);
 
   return (
