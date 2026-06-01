@@ -6,26 +6,70 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-export default function Page() {
-  const router = useRouter();
-
-  const { id: idStr } = useParams<{ id: string }>();
-  const id = Number(idStr);
+function usePost(id: number) {
   const [post, setPost] = useState<PostWithContentDto | null>(null);
-  const [postComments, setPostComments] = useState<PostCommentDto[] | null>(
-    null
-  );
 
-  const deletePost = (id: number) => {
-    apiFetch(`/api/v1/posts/${id}?actorId=3`, {
+  const deletePost = (id: number, onSuccess: () => void) => {
+    apiFetch(`/api/v1/posts/${id}`, {
       method: "DELETE",
-    }).then((data) => {
-      alert(data.msg);
-
-      router.replace("/posts");
-    });
+    }).then(onSuccess);
   };
 
+  useEffect(() => {
+    apiFetch(`/api/v1/posts/${id}`)
+      .then(setPost)
+      .catch((error) => {
+        alert(`${error.resultCode} : ${error.msg}`);
+      });
+  }, []);
+
+  return {
+    post,
+    deletePost,
+  };
+}
+
+function PostInfo({ post, deletePost }: {
+   post: PostWithContentDto,
+   deletePost: (id:number, onSuccess: () => void) => void;
+  }) {
+  const router = useRouter();
+
+  return (
+    <>
+      <div>번호 : {post.id}</div>
+      <div>제목: {post.title}</div>
+      <div style={{ whiteSpace: "pre-line" }}>{post.content}</div>
+
+      <div className="flex gap-2">
+        <button
+          className="p-2 rounded border"
+          onClick={() =>
+            confirm(`${post.id}번 글을 정말로 삭제하시겠습니까?`) &&
+            deletePost(post.id, () => {
+              router.replace("/posts");
+            })
+          }
+        >
+          삭제
+        </button>
+        <Link className="p-2 rounded border" href={`/posts/${post.id}/edit`}>
+          수정
+        </Link>
+      </div>
+    </>
+  );
+}
+
+function PostCommentWriteAndList({
+  id,
+  postComments,
+  setPostComments,
+}: {
+  id: number;
+  postComments: PostCommentDto[] | null;
+  setPostComments: (postComments: PostCommentDto[]) => void;
+}) {
   const deleteComment = (id: number, commentId: number) => {
     apiFetch(`/api/v1/posts/${id}/comments/${commentId}?actorId=3`, {
       method: "DELETE",
@@ -62,31 +106,83 @@ export default function Page() {
       return;
     }
 
-    apiFetch(`/api/v1/posts/${id}/comments?actorId=10`, {
+    apiFetch(`/api/v1/posts/${id}/comments?actorId=3`, {
       method: "POST",
       body: JSON.stringify({
         content: contentTextarea.value,
       }),
-    }).then((data) => {
-      alert(data.msg);
-
-      contentTextarea.value = "";
-      if (postComments == null) return;
-
-      setPostComments([...postComments, data.data]);
     })
-    .catch((error) => {
-      alert(`${error.resultCode} : ${error.msg}`);
-    });
-  };
+      .then((data) => {
+        alert(data.msg);
 
-  useEffect(() => {
-    apiFetch(`/api/v1/posts/${id}`)
-      .then(setPost)
+        contentTextarea.value = "";
+        if (postComments == null) return;
+
+        setPostComments([...postComments, data.data]);
+      })
       .catch((error) => {
         alert(`${error.resultCode} : ${error.msg}`);
       });
+  };
 
+  return (
+    <>
+      <h2>댓글 작성</h2>
+
+      <form className="p-2" onSubmit={handleCommentWriteFormSubmit}>
+        <textarea
+          className="border p-2 rounded"
+          name="content"
+          placeholder="댓글 내용"
+          maxLength={100}
+          rows={5}
+        />
+        <button className="p-2 rounded border" type="submit">
+          작성
+        </button>
+      </form>
+
+      <h2>댓글 목록</h2>
+
+      {postComments == null && <div>댓글 로딩중...</div>}
+
+      {postComments != null && postComments.length == 0 && (
+        <div>댓글이 없습니다.</div>
+      )}
+
+      {postComments != null && postComments.length > 0 && (
+        <ul>
+          {postComments.map((comment) => (
+            <li key={comment.id}>
+              {comment.id} : {comment.content}
+              <button
+                className="p-2 rounded border"
+                onClick={() =>
+                  confirm(`${comment.id}번 댓글을 정말로 삭제하시겠습니까?`) &&
+                  deleteComment(id, comment.id)
+                }
+              >
+                삭제
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+export default function Page() {
+  const router = useRouter();
+
+  const { id: idStr } = useParams<{ id: string }>();
+  const id = Number(idStr);
+  const { post, deletePost } = usePost(id);
+  const [postComments, setPostComments] = useState<PostCommentDto[] | null>(
+    null
+  );
+
+  useEffect(() => {
     apiFetch(`/api/v1/posts/${id}/comments`)
       .then(setPostComments)
       .catch((error) => {
@@ -94,80 +190,18 @@ export default function Page() {
       });
   }, []);
 
+  if (post == null) return <div>로딩중...</div>;
+
   return (
     <>
       <h1>글 상세페이지</h1>
-
-      {post == null && <div>로딩중...</div>}
-
-      {post != null && (
-        <>
-          <div>번호 : {post.id}</div>
-          <div>제목: {post.title}</div>
-          <div style={{ whiteSpace: "pre-line" }}>{post.content}</div>
-
-          <div className="flex gap-2">
-            <button
-              className="p-2 rounded border cursor-pointer"
-              onClick={() =>
-                confirm(`${post.id}번 글을 정말로 삭제하시겠습니까?`) &&
-                deletePost(post.id)
-              }
-            >
-              삭제
-            </button>
-            <Link
-              className="p-2 rounded border"
-              href={`/posts/${post.id}/edit`}
-            >
-              수정
-            </Link>
-          </div>
-          <hr className="my-2" />
-          <h2>댓글 작성</h2>
-
-          <form className="flex gap-2" onSubmit={handleCommentWriteFormSubmit}>
-            <textarea
-              className="border p-2 rounded"
-              name="content"
-              placeholder="댓글 내용"
-            />
-            <button className="p-2 rounded border" type="submit">
-              작성
-            </button>
-          </form>
-
-          <hr className="my-2" />
-
-          <h2>댓글 목록</h2>
-
-          {postComments == null && <div>댓글 로딩중...</div>}
-
-          {postComments != null && postComments.length == 0 && (
-            <div>댓글이 없습니다.</div>
-          )}
-
-          {postComments != null && postComments.length > 0 && (
-            <ul>
-              {postComments.map((comment) => (
-                <li key={comment.id} className="py-2">
-                  {comment.content}
-                  <button
-                    className="ml-2 p-2 rounded border"
-                    onClick={() =>
-                      confirm(
-                        `${comment.id}번 댓글을 정말로 삭제하시겠습니까?`
-                      ) && deleteComment(id, comment.id)
-                    }
-                  >
-                    삭제
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
+      <PostInfo post={post} deletePost={deletePost}/>
+      <hr className="my-2" />
+      <PostCommentWriteAndList
+        id={id}
+        postComments={postComments}
+        setPostComments={setPostComments}
+      />
     </>
   );
 }
