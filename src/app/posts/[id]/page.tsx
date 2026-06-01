@@ -10,7 +10,7 @@ function usePost(id: number) {
   const [post, setPost] = useState<PostWithContentDto | null>(null);
 
   const deletePost = (id: number, onSuccess: () => void) => {
-    apiFetch(`/api/v1/posts/${id}`, {
+    apiFetch(`/api/v1/posts/${id}?actorId=3`, {
       method: "DELETE",
     }).then(onSuccess);
   };
@@ -29,10 +29,68 @@ function usePost(id: number) {
   };
 }
 
-function PostInfo({ post, deletePost }: {
-   post: PostWithContentDto,
-   deletePost: (id:number, onSuccess: () => void) => void;
-  }) {
+function usePostComments(id: number) {
+  const [postComments, setPostComments] = useState<PostCommentDto[] | null>(
+    null
+  );
+
+  useEffect(() => {
+    apiFetch(`/api/v1/posts/${id}/comments`)
+      .then(setPostComments)
+      .catch((error) => {
+        alert(`${error.resultCode} : ${error.msg}`);
+      });
+  }, []);
+
+  const deleteComment = (
+    id: number,
+    commentId: number,
+    onSuccess: (data: any) => void
+  ) => {
+    apiFetch(`/api/v1/posts/${id}/comments/${commentId}?actorId=3`, {
+      method: "DELETE",
+    }).then((data) => {
+      if (postComments == null) return;
+
+      setPostComments(postComments.filter((c) => c.id != commentId));
+
+      onSuccess(data);
+    });
+  };
+
+  const writeComment = (
+    id: number,
+    content: string,
+    onSuccess: (data: any) => void
+  ) => {
+    apiFetch(`/api/v1/posts/${id}/comments?actorId=3`, {
+      method: "POST",
+      body: JSON.stringify({
+        content,
+      }),
+    }).then((data) => {
+      if (postComments == null) return;
+
+      setPostComments([...postComments, data.data]);
+
+      onSuccess(data);
+    });
+  };
+
+  return {
+    postComments,
+    deleteComment,
+    writeComment,
+  };
+}
+
+function PostInfo({
+  post,
+  deletePost,
+}: {
+  post: PostWithContentDto;
+  deletePost: (id: number, onSuccess: () => void) => void;
+}) {
   const router = useRouter();
 
   return (
@@ -64,23 +122,22 @@ function PostInfo({ post, deletePost }: {
 function PostCommentWriteAndList({
   id,
   postComments,
-  setPostComments,
+  deleteComment,
+  writeComment,
 }: {
   id: number;
   postComments: PostCommentDto[] | null;
-  setPostComments: (postComments: PostCommentDto[]) => void;
+  deleteComment: (
+    id: number,
+    commentId: number,
+    onSuccess: (data: any) => void
+  ) => void;
+  writeComment: (
+    id: number,
+    content: string,
+    onSuccess: (data: any) => void
+  ) => void;
 }) {
-  const deleteComment = (id: number, commentId: number) => {
-    apiFetch(`/api/v1/posts/${id}/comments/${commentId}?actorId=3`, {
-      method: "DELETE",
-    }).then((data) => {
-      alert(data.msg);
-      if (postComments == null) return;
-
-      setPostComments(postComments.filter((c) => c.id != commentId));
-    });
-  };
-
   const handleCommentWriteFormSubmit = (
     e: React.SyntheticEvent<HTMLFormElement>
   ) => {
@@ -106,23 +163,11 @@ function PostCommentWriteAndList({
       return;
     }
 
-    apiFetch(`/api/v1/posts/${id}/comments?actorId=3`, {
-      method: "POST",
-      body: JSON.stringify({
-        content: contentTextarea.value,
-      }),
-    })
-      .then((data) => {
-        alert(data.msg);
+    writeComment(id, contentTextarea.value, (data) => {
+      alert(data.msg);
 
-        contentTextarea.value = "";
-        if (postComments == null) return;
-
-        setPostComments([...postComments, data.data]);
-      })
-      .catch((error) => {
-        alert(`${error.resultCode} : ${error.msg}`);
-      });
+      contentTextarea.value = "";
+    });
   };
 
   return (
@@ -159,7 +204,9 @@ function PostCommentWriteAndList({
                 className="p-2 rounded border"
                 onClick={() =>
                   confirm(`${comment.id}번 댓글을 정말로 삭제하시겠습니까?`) &&
-                  deleteComment(id, comment.id)
+                  deleteComment(id, comment.id, (data) => {
+                    alert(data.msg);
+                  })
                 }
               >
                 삭제
@@ -178,29 +225,20 @@ export default function Page() {
   const { id: idStr } = useParams<{ id: string }>();
   const id = Number(idStr);
   const { post, deletePost } = usePost(id);
-  const [postComments, setPostComments] = useState<PostCommentDto[] | null>(
-    null
-  );
-
-  useEffect(() => {
-    apiFetch(`/api/v1/posts/${id}/comments`)
-      .then(setPostComments)
-      .catch((error) => {
-        alert(`${error.resultCode} : ${error.msg}`);
-      });
-  }, []);
+  const { postComments, deleteComment, writeComment } = usePostComments(id);
 
   if (post == null) return <div>로딩중...</div>;
 
   return (
     <>
       <h1>글 상세페이지</h1>
-      <PostInfo post={post} deletePost={deletePost}/>
+      <PostInfo post={post} deletePost={deletePost} />
       <hr className="my-2" />
       <PostCommentWriteAndList
         id={id}
         postComments={postComments}
-        setPostComments={setPostComments}
+        deleteComment={deleteComment}
+        writeComment={writeComment}
       />
     </>
   );
