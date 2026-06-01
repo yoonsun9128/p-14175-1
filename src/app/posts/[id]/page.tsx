@@ -2,31 +2,57 @@
 
 import { apiFetch } from "@/lib/backend/client";
 import { PostWithContentDto } from "@/type/post";
-import { useParams } from "next/navigation";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 export default function Page() {
-    const {id} = useParams<{ id : string}> ();
-    const [post, setPost] = useState<PostWithContentDto | null >(null);
+  const router = useRouter();
 
-    useEffect(() => {
-        apiFetch(`/api/v1/posts/${id}`)
-        .then(setPost);
-    }, [])
+  const { id } = useParams<{ id: string }>();
+  const [post, setPost] = useState<PostWithContentDto | null>(null);
 
-    return (
+  const deletePost = (id: number) => {
+    apiFetch(`/api/v1/posts/${id}?actorId=3`, {
+      method: "DELETE",
+    }).then((data) => {
+      alert(data.msg);
+
+      router.replace("/posts")
+    });
+  };
+  useEffect(() => {
+    apiFetch(`/api/v1/posts/${id}`).then(setPost);
+  }, []);
+
+  return (
+    <>
+      <h1>글 상세페이지</h1>
+
+      {post == null && <div>로딩중...</div>}
+
+      {post != null && (
         <>
-            <h1>글 상세페이지</h1>
+          <div>번호 : {post.id}</div>
+          <div>제목: {post.title}</div>
+          <div style={{ whiteSpace: "pre-line" }}>{post.content}</div>
 
-            {post == null && <div>로딩중...</div>}
-
-            {post != null && (
-                <>
-                <div>번호 : {post.id}</div>
-                <div>제목: {post.title}</div>
-                <div style={{ whiteSpace: "pre-line" }}>{post.content}</div>
-                </>
-            )}
+          <div className="flex gap-2">
+            <button
+              className="p-2 rounded border cursor-pointer"
+              onClick={() => confirm(`${post.id}번 글을 정말로 삭제하시겠습니까?`) && deletePost(post.id)}
+            >
+              삭제
+            </button>
+            <Link
+              className="p-2 rounded border"
+              href={`/posts/${post.id}/edit`}
+            >
+              수정
+            </Link>
+          </div>
         </>
-    );
+      )}
+    </>
+  );
 }
